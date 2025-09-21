@@ -1,0 +1,216 @@
+name: news-translator
+version: 1.0.0
+description: 新闻AI翻译插件，支持多语言翻译，利用AI技术将新闻标题和内容翻译成目标语言
+author: FlowData Team
+license: MIT
+type: operator
+category: ai-translation
+tags: [ai, translation, news, nlp, multilingual]
+homepage: https://github.com/flowdata/plugins
+repository:
+  type: git
+  url: https://github.com/flowdata/plugins.git
+bugs:
+  url: https://github.com/flowdata/plugins/issues
+engines:
+  flowdata: ">=1.0.0"
+  node: ">=16.0.0"
+
+# 通信协议配置
+communication:
+  protocol: DataDispatchCenter # 内置数据调度中心，基于SOCK_STREAM 协议
+  timeout: 120000
+  retry:
+    maxAttempts: 3
+    backoff: exponential
+
+# Python环境配置
+python:
+  enabled: true
+  version: ">=3.8"
+  dependencies:
+    - "flowdata>=1.0.0"
+    - "openai>=1.0.0"
+    - "anthropic>=0.7.0"
+    - "google-generativeai>=0.3.0"
+    - "pydantic>=2.0.0"
+    - "tenacity>=8.0.0"
+  requirementsFile: requirements.txt
+  entryPoint: main.py
+  mainFunction: translate_news
+  sandbox:
+    enabled: true
+    maxMemory: "1GB"
+    maxExecutionTime: 600
+    allowedModules: ["flowdata", "openai", "anthropic", "google.generativeai", "pydantic", "tenacity", "json", "re", "time"]
+
+# 本地应用配置（不使用）
+localApp:
+  enabled: false
+
+# 数据推送配置
+dataPush:
+  mode: full
+  summary:
+    enabled: false
+  full:
+    chunkSize: 100
+    compression: gzip
+    format: json
+
+# 安全配置
+security:
+  authentication:
+    type: token
+    token: news-translator-secret-token
+    expiresIn: "24h"
+  encryption:
+    enabled: false
+  salt: news-translator-random-salt
+  rateLimit:
+    enabled: true
+    maxRequests: 50
+    windowMs: 60000
+
+# 节点配置
+node:
+  type: processor
+  inputs: ["新闻数据集合"]
+  outputs: ["翻译后新闻集合"]
+  
+  # 配置模式定义
+  configSchema:
+    - label: "目标语言"
+      dataIndex: "target_language"
+      type: "select"
+      required: true
+      options:
+        - label: "英语"
+          value: "en"
+        - label: "中文"
+          value: "zh"
+        - label: "日语"
+          value: "ja"
+        - label: "韩语"
+          value: "ko"
+        - label: "法语"
+          value: "fr"
+        - label: "德语"
+          value: "de"
+        - label: "西班牙语"
+          value: "es"
+        - label: "俄语"
+          value: "ru"
+        - label: "阿拉伯语"
+          value: "ar"
+        - label: "葡萄牙语"
+          value: "pt"
+      rules:
+        - required: true
+          message: "请选择目标语言"
+      default: "en"
+    
+    - label: "AI模型选择"
+      dataIndex: "ai_model"
+      type: "select"
+      required: true
+      options:
+        - label: "OpenAI GPT-4"
+          value: "openai-gpt4"
+        - label: "OpenAI GPT-3.5"
+          value: "openai-gpt35"
+        - label: "Anthropic Claude"
+          value: "anthropic-claude"
+        - label: "Google Gemini"
+          value: "google-gemini"
+      rules:
+        - required: true
+          message: "请选择AI模型"
+      default: "openai-gpt4"
+    
+    - label: "翻译模式"
+      dataIndex: "translation_mode"
+      type: "radio"
+      options:
+        - label: "仅翻译标题"
+          value: "title_only"
+        - label: "仅翻译内容"
+          value: "content_only"
+        - label: "标题和内容都翻译"
+          value: "both"
+      rules:
+        - required: true
+          message: "请选择翻译模式"
+      default: "both"
+    
+    - label: "保持原文格式"
+      dataIndex: "preserve_formatting"
+      type: "switch"
+      description: "是否保持原文的HTML标签和格式"
+      default: true
+    
+    - label: "批处理大小"
+      dataIndex: "batch_size"
+      type: "inputNumber"
+      min: 1
+      max: 50
+      description: "每次处理的新闻条数"
+      rules:
+        - required: true
+          message: "请输入批处理大小"
+        - type: "number"
+          min: 1
+          max: 50
+          message: "批处理大小必须在1-50之间"
+      default: 10
+    
+    - label: "重试次数"
+      dataIndex: "max_retries"
+      type: "inputNumber"
+      min: 0
+          max: 5
+      description: "翻译失败时的最大重试次数"
+      default: 3
+    
+    - label: "自定义提示词"
+      dataIndex: "custom_prompt"
+      type: "textarea"
+      description: "自定义翻译提示词，留空使用默认提示词"
+      rows: 4
+      placeholder: "请输入自定义的翻译提示词..."
+    
+    - label: "高级设置"
+      dataIndex: "advanced_settings"
+      type: "collapse"
+      children:
+        - label: "温度参数"
+          dataIndex: "temperature"
+          type: "slider"
+          min: 0
+          max: 2
+          step: 0.1
+          description: "AI模型的创造性参数"
+          default: 0.7
+        
+        - label: "最大令牌数"
+          dataIndex: "max_tokens"
+          type: "inputNumber"
+          min: 100
+          max: 4000
+          description: "AI响应的最大令牌数"
+          default: 2000
+        
+        - label: "并发限制"
+          dataIndex: "concurrency_limit"
+          type: "inputNumber"
+          min: 1
+          max: 10
+          description: "同时进行的翻译任务数量"
+          default: 3
+
+  # UI配置
+  ui:
+    icon: "translation"
+    color: "#722ed1"
+    category: "AI翻译"
+    description: "利用AI技术将新闻标题和内容翻译成目标语言，支持多种AI模型和语言"

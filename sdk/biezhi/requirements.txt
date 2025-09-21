@@ -1,0 +1,16 @@
+# Biezhi SDK 依赖包
+# 版本: 0.1.0
+
+# 核心依赖
+# asyncio 是 Python 3.7+ 标准库的一部分，无需安装
+
+# 数据处理
+typing-extensions>=4.0.0
+
+# 日志和调试
+# 使用 Python 标准库 logging，无需额外依赖
+
+# 测试依赖（开发时使用）
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
+pytest-mock>=3.10.0

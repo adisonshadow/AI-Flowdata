@@ -1,0 +1,35 @@
+plugin:
+  name: "data_generator"
+  version: "1.0.0"
+  description: "数据生成器插件，生成测试用的带噪声数据"
+  author: "FlowData Team"
+  type: "local_package"
+  category: "collector"
+  tags: ["data-generation", "test", "noise"]
+  
+  inputs: []
+  
+  outputs:
+    - name: "raw_data"
+      type: "list"
+      description: "生成的原始数据列表"
+  
+  config:
+    - name: "data_type"
+      type: "string"
+      description: "数据类型"
+      required: false
+      default: "noisy_signal"
+      enum: ["noisy_signal", "random", "sine_wave"]
+    - name: "length"
+      type: "int"
+      description: "数据长度"
+      required: false
+      default: 20
+    - name: "noise_level"
+      type: "float"
+      description: "噪声水平（0-1）"
+      required: false
+      default: 0.3
+  
+  entry_point: "main.py"

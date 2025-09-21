@@ -1,0 +1,33 @@
+flow:
+  id: "denoising_test"
+  name: "数据降噪测试流程"
+  description: "测试中位数降噪插件的功能"
+  version: "1.0.0"
+  author: "FlowData Team"
+  tags: ["denoising", "test", "median-filter"]
+  
+  nodes:
+    - id: "data_generator"
+      name: "数据生成器"
+      plugin_name: "data_generator"
+      node_type: "collector"
+      config:
+        data_type: "noisy_signal"
+        length: 20
+        noise_level: 0.3
+      inputs: []
+      outputs: ["raw_data"]
+    
+    - id: "median_denoiser"
+      name: "中位数降噪器"
+      plugin_name: "median_denoiser"
+      node_type: "processor"
+      config:
+        window_size: 5
+        padding_method: "edge"
+      inputs: ["data_generator.raw_data"]
+      outputs: ["denoised_data"]
+  
+  outputs:
+    - node: "median_denoiser"
+      port: "denoised_data"

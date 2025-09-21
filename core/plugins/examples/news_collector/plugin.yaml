@@ -1,0 +1,33 @@
+plugin:
+  name: "news_collector"
+  version: "1.0.0"
+  description: "新闻收集器插件，从RSS源收集新闻"
+  author: "FlowData Team"
+  type: "local_package"
+  category: "collector"
+  tags: ["news", "rss", "collector"]
+  
+  inputs: []
+  
+  outputs:
+    - name: "news_data"
+      type: "list"
+      description: "收集到的新闻数据列表"
+  
+  config:
+    - name: "rss_urls"
+      type: "list"
+      description: "RSS源URL列表"
+      required: true
+    - name: "max_items"
+      type: "int"
+      description: "每个源最大收集条数"
+      required: false
+      default: 10
+    - name: "timeout"
+      type: "int"
+      description: "请求超时时间（秒）"
+      required: false
+      default: 30
+  
+  entry_point: "main.py"

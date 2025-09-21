@@ -1,0 +1,33 @@
+flow:
+  id: "news_processing"
+  name: "新闻处理流程"
+  description: "从RSS源收集新闻，翻译为英文，并进行分析"
+  version: "1.0.0"
+  author: "FlowData Team"
+  tags: ["news", "processing", "translation"]
+  
+  nodes:
+    - id: "collector"
+      name: "新闻收集器"
+      plugin_name: "news_collector"
+      node_type: "collector"
+      config:
+        rss_urls: ["https://example.com/rss1", "https://example.com/rss2"]
+        max_items: 10
+        timeout: 30
+      inputs: []
+      outputs: ["news_data"]
+    
+    - id: "translator"
+      name: "新闻翻译器"
+      plugin_name: "news_translator"
+      node_type: "processor"
+      config:
+        target_language: "en"
+        translate_fields: ["title", "content"]
+      inputs: ["collector.news_data"]
+      outputs: ["translated_news"]
+  
+  outputs:
+    - node: "translator"
+      port: "translated_news"

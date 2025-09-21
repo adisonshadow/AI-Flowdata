@@ -1,0 +1,276 @@
+{
+  "name": "api-collector",
+  "version": "1.0.0",
+  "description": "REST API数据采集器，支持多种认证方式和数据格式",
+  "author": "FlowData Team",
+  "license": "MIT",
+  "type": "operator",
+  "category": "data-collection",
+  "tags": ["api", "http", "rest", "data-collection"],
+  "homepage": "https://github.com/flowdata/plugins",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flowdata/plugins.git"
+  },
+  "bugs": {
+    "url": "https://github.com/flowdata/plugins/issues"
+  },
+  "engines": {
+    "flowdata": ">=1.0.0",
+    "node": ">=16.0.0"
+  },
+  "communication": {
+    "protocol": "http",
+    "endpoint": "http://localhost:8081/api/collect",
+    "method": "POST",
+    "timeout": 60000,
+    "retry": {
+      "maxAttempts": 3,
+      "backoff": "exponential"
+    },
+    "extensions": {
+      "grpc": {
+        "enabled": false,
+        "protoFile": "api_collector.proto",
+        "service": "ApiCollectorService"
+      },
+      "websocket": {
+        "enabled": false,
+        "url": "ws://localhost:8081/ws"
+      }
+    }
+  },
+  "python": {
+    "enabled": false
+  },
+  "localApp": {
+    "enabled": true,
+    "executable": "./api-collector-app",
+    "workingDirectory": "./",
+    "environment": {
+      "NODE_ENV": "production",
+      "PLUGIN_PORT": "8081",
+      "LOG_LEVEL": "info"
+    },
+    "startupScript": "start.sh",
+    "healthCheck": {
+      "endpoint": "/health",
+      "interval": 5000,
+      "timeout": 3000
+    },
+    "ipc": {
+      "type": "tcp",
+      "port": 8081,
+      "protocol": "http"
+    }
+  },
+  "dataPush": {
+    "mode": "summary",
+    "summary": {
+      "enabled": true,
+      "storage": {
+        "type": "redis",
+        "host": "localhost",
+        "port": 6379,
+        "database": 0,
+        "keyPrefix": "flowdata:api-collector:"
+      },
+      "metadata": {
+        "includeRowCount": true,
+        "includeSchema": true,
+        "includeSample": true,
+        "sampleSize": 50
+      }
+    },
+    "full": {
+      "chunkSize": 500,
+      "compression": "gzip",
+      "format": "json"
+    }
+  },
+  "security": {
+    "authentication": {
+      "type": "token",
+      "token": "api-collector-secret-token",
+      "expiresIn": "24h"
+    },
+    "encryption": {
+      "enabled": true,
+      "algorithm": "AES-256",
+      "key": "api-collector-encryption-key"
+    },
+    "salt": "api-collector-random-salt",
+    "rateLimit": {
+      "enabled": true,
+      "maxRequests": 200,
+      "windowMs": 60000
+    }
+  },
+  "node": {
+    "type": "collector",
+    "inputs": [],
+    "outputs": ["API数据"],
+    "configSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "title": "API地址",
+          "description": "要采集数据的API端点URL",
+          "format": "uri",
+          "default": "https://api.example.com/data"
+        },
+        "method": {
+          "type": "string",
+          "title": "HTTP方法",
+          "description": "HTTP请求方法",
+          "enum": ["GET", "POST", "PUT", "DELETE"],
+          "default": "GET"
+        },
+        "headers": {
+          "type": "object",
+          "title": "请求头",
+          "description": "HTTP请求头信息",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {
+            "User-Agent": "FlowData-API-Collector/1.0.0",
+            "Accept": "application/json"
+          }
+        },
+        "authentication": {
+          "type": "object",
+          "title": "认证配置",
+          "description": "API认证方式配置",
+          "properties": {
+            "type": {
+              "type": "string",
+              "title": "认证类型",
+              "enum": ["none", "basic", "bearer", "api_key", "oauth2"],
+              "default": "none"
+            },
+            "username": {
+              "type": "string",
+              "title": "用户名",
+              "description": "基本认证用户名"
+            },
+            "password": {
+              "type": "string",
+              "title": "密码",
+              "description": "基本认证密码"
+            },
+            "token": {
+              "type": "string",
+              "title": "访问令牌",
+              "description": "Bearer令牌或API密钥"
+            },
+            "clientId": {
+              "type": "string",
+              "title": "客户端ID",
+              "description": "OAuth2客户端ID"
+            },
+            "clientSecret": {
+              "type": "string",
+              "title": "客户端密钥",
+              "description": "OAuth2客户端密钥"
+            }
+          }
+        },
+        "requestBody": {
+          "type": "object",
+          "title": "请求体",
+          "description": "POST/PUT请求的请求体数据"
+        },
+        "timeout": {
+          "type": "integer",
+          "title": "超时时间",
+          "description": "请求超时时间（毫秒）",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 30000
+        },
+        "retryCount": {
+          "type": "integer",
+          "title": "重试次数",
+          "description": "请求失败时的重试次数",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 3
+        },
+        "rateLimit": {
+          "type": "object",
+          "title": "速率限制",
+          "description": "API调用速率限制配置",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "title": "启用速率限制",
+              "default": true
+            },
+            "maxRequests": {
+              "type": "integer",
+              "title": "最大请求数",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            },
+            "windowMs": {
+              "type": "integer",
+              "title": "时间窗口（毫秒）",
+              "minimum": 1000,
+              "maximum": 3600000,
+              "default": 60000
+            }
+          }
+        },
+        "dataFormat": {
+          "type": "string",
+          "title": "数据格式",
+          "description": "API返回数据的格式",
+          "enum": ["json", "xml", "csv", "text"],
+          "default": "json"
+        },
+        "pagination": {
+          "type": "object",
+          "title": "分页配置",
+          "description": "分页数据采集配置",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "title": "启用分页",
+              "default": false
+            },
+            "type": {
+              "type": "string",
+              "title": "分页类型",
+              "enum": ["offset", "cursor", "page"],
+              "default": "offset"
+            },
+            "limit": {
+              "type": "integer",
+              "title": "每页数量",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 100
+            },
+            "maxPages": {
+              "type": "integer",
+              "title": "最大页数",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        }
+      },
+      "required": ["url"]
+    },
+    "ui": {
+      "icon": "api",
+      "color": "#3182ce",
+      "category": "数据采集",
+      "description": "从REST API采集数据，支持多种认证方式和数据格式"
+    }
+  }
+}

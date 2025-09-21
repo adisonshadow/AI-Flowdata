@@ -1,0 +1,165 @@
+{
+  "name": "data-filter",
+  "version": "1.0.0",
+  "description": "基于条件的数据过滤器，支持多种过滤条件和批处理",
+  "author": "FlowData Team",
+  "license": "MIT",
+  "type": "operator",
+  "category": "data-processing",
+  "tags": ["data", "processing", "filter", "pandas"],
+  "homepage": "https://github.com/flowdata/plugins",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flowdata/plugins.git"
+  },
+  "bugs": {
+    "url": "https://github.com/flowdata/plugins/issues"
+  },
+  "engines": {
+    "flowdata": ">=1.0.0",
+    "node": ">=16.0.0"
+  },
+  "communication": {
+    "protocol": "http",
+    "endpoint": "http://localhost:8080/api/process",
+    "method": "POST",
+    "timeout": 30000,
+    "retry": {
+      "maxAttempts": 3,
+      "backoff": "exponential"
+    },
+    "extensions": {
+      "grpc": {
+        "enabled": false,
+        "protoFile": "plugin.proto",
+        "service": "DataFilterService"
+      },
+      "websocket": {
+        "enabled": false,
+        "url": "ws://localhost:8080/ws"
+      }
+    }
+  },
+  "python": {
+    "enabled": true,
+    "version": ">=3.8",
+    "dependencies": [
+      "pandas>=1.3.0",
+      "numpy>=1.21.0"
+    ],
+    "requirementsFile": "requirements.txt",
+    "entryPoint": "main.py",
+    "mainFunction": "process_data",
+    "sandbox": {
+      "enabled": true,
+      "maxMemory": "512MB",
+      "maxExecutionTime": 300,
+      "allowedModules": ["pandas", "numpy", "json", "re"]
+    }
+  },
+  "localApp": {
+    "enabled": false,
+    "executable": "./data-filter-app",
+    "workingDirectory": "./",
+    "environment": {
+      "NODE_ENV": "production",
+      "PLUGIN_PORT": "8080"
+    },
+    "startupScript": "start.sh",
+    "healthCheck": {
+      "endpoint": "/health",
+      "interval": 5000,
+      "timeout": 3000
+    },
+    "ipc": {
+      "type": "tcp",
+      "port": 8080,
+      "protocol": "http"
+    }
+  },
+  "dataPush": {
+    "mode": "full",
+    "summary": {
+      "enabled": false,
+      "storage": {
+        "type": "redis",
+        "host": "localhost",
+        "port": 6379,
+        "database": 0,
+        "keyPrefix": "flowdata:data-filter:"
+      },
+      "metadata": {
+        "includeRowCount": true,
+        "includeSchema": true,
+        "includeSample": true,
+        "sampleSize": 100
+      }
+    },
+    "full": {
+      "chunkSize": 1000,
+      "compression": "gzip",
+      "format": "json"
+    }
+  },
+  "security": {
+    "authentication": {
+      "type": "token",
+      "token": "data-filter-secret-token",
+      "expiresIn": "24h"
+    },
+    "encryption": {
+      "enabled": false,
+      "algorithm": "AES-256",
+      "key": "data-filter-encryption-key"
+    },
+    "salt": "data-filter-random-salt",
+    "rateLimit": {
+      "enabled": true,
+      "maxRequests": 100,
+      "windowMs": 60000
+    }
+  },
+  "node": {
+    "type": "processor",
+    "inputs": ["数据"],
+    "outputs": ["过滤后数据"],
+    "configSchema": {
+      "type": "object",
+      "properties": {
+        "filterCondition": {
+          "type": "string",
+          "title": "过滤条件",
+          "description": "pandas query 表达式，如 'A > 2 and B == \"test\"'",
+          "default": "1==1"
+        },
+        "batchSize": {
+          "type": "integer",
+          "title": "批处理大小",
+          "description": "每次处理的数据条数",
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 1000
+        },
+        "dropNulls": {
+          "type": "boolean",
+          "title": "删除空值",
+          "description": "是否删除包含空值的行",
+          "default": false
+        },
+        "caseSensitive": {
+          "type": "boolean",
+          "title": "大小写敏感",
+          "description": "字符串比较是否区分大小写",
+          "default": true
+        }
+      },
+      "required": ["filterCondition"]
+    },
+    "ui": {
+      "icon": "filter",
+      "color": "#38a169",
+      "category": "数据处理",
+      "description": "根据条件过滤数据，支持复杂的pandas表达式"
+    }
+  }
+}

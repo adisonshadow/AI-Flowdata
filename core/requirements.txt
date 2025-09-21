@@ -1,0 +1,11 @@
+fastapi>=0.100.0
+uvicorn>=0.22.0
+pydantic>=2.0.0
+asyncio-mqtt>=0.13.0
+restrictedpython>=7.0.0
+requests>=2.28.0
+websockets>=10.4
+pyyaml>=6.0
+python-multipart>=0.0.6
+python-socketio>=5.8.0
+aiofiles>=23.1.0

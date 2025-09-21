@@ -1,0 +1,39 @@
+core:
+  runtime:
+    python_version: ">=3.8"
+    max_workers: 10
+    memory_limit: "2GB"
+    timeout: 300
+    sandbox_enabled: true
+  
+  scheduler:
+    queue_size: 1000
+    max_concurrent: 1
+    retry_attempts: 3
+    retry_delay: 5
+  
+  communication:
+    http_port: 8080
+    websocket_port: 8081
+    socket_port: 8082
+    host: "0.0.0.0"
+  
+  logging:
+    level: "INFO"
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    file: "flowdata.log"
+    console: true
+  
+  security:
+    max_execution_time: 300
+    allowed_modules: ["json", "datetime", "math", "re", "collections"]
+    blocked_functions: ["open", "exec", "eval", "compile", "input"]
+  
+  plugins:
+    local_path: "core/plugins/examples"
+    auto_discover: true
+    max_instances: 50
+  
+  cli:
+    enabled: true
+    auto_start: true
